@@ -20,3 +20,4 @@ galaxy_info:
 
 dependencies:
   - role: atmosphere.common.qemu_utils
+  - role: atmosphere.common.openstacksdk
