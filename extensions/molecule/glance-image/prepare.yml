@@ -10,16 +10,11 @@
         name:
           - dirmngr
           - gnupg
+          - python3-jmespath
+          - python3-kubernetes
+          - python3-openstacksdk
           - python3-pip
         update_cache: true
-
-    - name: Install Python packages used by the test
-      ansible.builtin.pip:
-        name:
-          - "jmespath<1.1.0"
-          - kubernetes
-          - "openstacksdk>1"
-        extra_args: --break-system-packages
 
 - name: Install Kubernetes
   ansible.builtin.import_playbook: vexxhost.atmosphere.kubernetes

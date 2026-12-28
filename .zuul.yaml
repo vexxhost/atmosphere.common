@@ -2,6 +2,33 @@
 # SPDX-License-Identifier: Apache-2.0
 
 - job:
+    name: atmosphere-common-pre-commit
+    parent: pre-commit
+    nodeset:
+      nodes:
+        - name: controller
+          label: ubuntu-noble
+
+- job:
+    name: atmosphere-common-ansible-lint
+    parent: ansible-lint
+    nodeset:
+      nodes:
+        - name: controller
+          label: ubuntu-noble
+    required-projects: &secretgen_collection_projects
+      - ansible-collections/ansible.posix
+      - ansible-collections/community.crypto
+      - ansible-collections/community.general
+      - ansible-collections/kubernetes.core
+      - openstack/ansible-collections-openstack
+      - vexxhost/ansible-collection-containers
+      - vexxhost/ansible-collection-kubernetes
+    vars:
+      ansible_lint_version: "25.8.2"
+      ansible_core_version: "2.18.17"
+
+- job:
     name: atmosphere-common-molecule
     parent: molecule
     abstract: true
@@ -31,16 +58,100 @@
         cilium_ipv4_cidr: 172.24.0.0/16
 
 - job:
+    name: atmosphere-common-molecule-flux
+    parent: atmosphere-common-molecule
+    files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
+      - ^extensions/molecule/flux/.*
+      - ^playbooks/flux\.yaml$
+      - ^roles/download_artifact/.*
+      - ^roles/flux/.*
+    required-projects: *secretgen_collection_projects
+    vars:
+      molecule_scenario: flux
+
+- job:
+    name: atmosphere-common-molecule-cert-manager
+    parent: atmosphere-common-molecule
+    files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
+      - ^plugins/.*
+      - ^extensions/molecule/cert-manager/.*
+      - ^playbooks/cert_manager\.yaml$
+      - ^roles/cert_manager/.*
+    required-projects: *secretgen_collection_projects
+    vars:
+      molecule_scenario: cert-manager
+
+- job:
+    name: atmosphere-common-molecule-external-secrets-operator
+    parent: atmosphere-common-molecule
+    files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
+      - ^plugins/.*
+      - ^extensions/molecule/external-secrets-operator/.*
+      - ^playbooks/external_secrets_operator\.yaml$
+      - ^roles/external_secrets_operator/.*
+    required-projects: *secretgen_collection_projects
+    vars:
+      molecule_scenario: external-secrets-operator
+
+- job:
+    name: atmosphere-common-molecule-metal3
+    parent: atmosphere-common-molecule
+    timeout: 3600
+    files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
+      - ^plugins/.*
+      - ^extensions/molecule/metal3/.*
+      - ^playbooks/(flux|cert_manager|metal3)\.yaml$
+      - ^roles/(download_artifact|flux|cert_manager|baremetal_operator|ironic_standalone|ironic_standalone_operator)/.*
+    required-projects: *secretgen_collection_projects
+    vars:
+      molecule_scenario: metal3
+
+- job:
+    name: atmosphere-common-molecule-dellhw-exporter
+    parent: atmosphere-common-molecule
+    files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
+      - ^plugins/.*
+      - ^extensions/molecule/dellhw-exporter/.*
+      - ^playbooks/dellhw_exporter\.yaml$
+      - ^roles/dellhw_exporter/.*
+    required-projects: *secretgen_collection_projects
+    vars:
+      molecule_scenario: dellhw-exporter
+
+- job:
+    name: atmosphere-common-molecule-metrics-server
+    parent: atmosphere-common-molecule
+    files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
+      - ^plugins/.*
+      - ^extensions/molecule/metrics-server/.*
+      - ^playbooks/metrics_server\.yaml$
+      - ^roles/metrics_server/.*
+    required-projects: *secretgen_collection_projects
+    vars:
+      molecule_scenario: metrics-server
+
+- job:
     name: atmosphere-common-molecule-secretgen-controller
     parent: atmosphere-common-molecule
-    required-projects:
-      - ansible-collections/ansible.posix
-      - ansible-collections/community.crypto
-      - ansible-collections/community.general
-      - ansible-collections/kubernetes.core
-      - openstack/ansible-collections-openstack
-      - vexxhost/ansible-collection-containers
-      - vexxhost/ansible-collection-kubernetes
+    files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
+      - ^extensions/molecule/secretgen-controller/.*
+      - ^playbooks/secretgen_controller\.yaml$
+      - ^roles/secretgen_controller/.*
+    required-projects: *secretgen_collection_projects
     vars:
       molecule_scenario: secretgen-controller
 
@@ -49,8 +160,10 @@
     parent: atmosphere-common-molecule
     timeout: 7200
     files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
       - ^extensions/molecule/glance-image/.*
-      - ^playbooks/glance_image.yaml$
+      - ^playbooks/glance_image\.yaml$
       - ^roles/glance_image/.*
       - ^roles/qemu_utils/.*
     required-projects:
@@ -123,9 +236,25 @@
     merge-mode: squash-merge
     check:
       jobs:
+        - atmosphere-common-pre-commit
+        - atmosphere-common-ansible-lint
+        - atmosphere-common-molecule-flux
+        - atmosphere-common-molecule-cert-manager
+        - atmosphere-common-molecule-external-secrets-operator
+        - atmosphere-common-molecule-metal3
+        - atmosphere-common-molecule-dellhw-exporter
+        - atmosphere-common-molecule-metrics-server
         - atmosphere-common-molecule-secretgen-controller
         - atmosphere-common-molecule-glance-image
     gate:
       jobs:
+        - atmosphere-common-pre-commit
+        - atmosphere-common-ansible-lint
+        - atmosphere-common-molecule-flux
+        - atmosphere-common-molecule-cert-manager
+        - atmosphere-common-molecule-external-secrets-operator
+        - atmosphere-common-molecule-metal3
+        - atmosphere-common-molecule-dellhw-exporter
+        - atmosphere-common-molecule-metrics-server
         - atmosphere-common-molecule-secretgen-controller
         - atmosphere-common-molecule-glance-image

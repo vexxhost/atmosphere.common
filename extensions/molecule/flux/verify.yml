@@ -1,0 +1,25 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Wait for Flux controller deployments to be available
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: apps/v1
+        kind: Deployment
+        name: "{{ item }}"
+        namespace: flux-system
+      register: _flux_deployment
+      until:
+        - _flux_deployment.resources | length > 0
+        - _flux_deployment.resources[0].status.availableReplicas | default(0) > 0
+      retries: 30
+      delay: 10
+      loop:
+        - helm-controller
+        - kustomize-controller
+        - notification-controller
+        - source-controller

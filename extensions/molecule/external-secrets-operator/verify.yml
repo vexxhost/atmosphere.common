@@ -3,6 +3,7 @@
 
 - name: Verify
   hosts: "{{ target | default('all') }}"
+  become: true
   tasks:
     - name: Apply Fake ClusterSecretStore and ExternalSecret
       run_once: true  # noqa: run-once[task]

@@ -1,10 +1,10 @@
 # Copyright (c) 2026 VEXXHOST, Inc.
 # SPDX-License-Identifier: Apache-2.0
 
+prerun: false
+
 dependency:
-  name: galaxy
-  options:
-    requirements-file: extensions/molecule/glance-image/requirements.yml
+  enabled: false
 ansible:
   cfg:
     defaults:
