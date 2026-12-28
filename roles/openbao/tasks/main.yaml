@@ -1,0 +1,17 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Deploy Helm chart
+  run_once: true
+  kubernetes.core.helm:
+    name: "{{ openbao_helm_release_name }}"
+    chart_ref: "{{ openbao_helm_chart_ref }}"
+    chart_version: "{{ openbao_helm_chart_version }}"
+    release_namespace: "{{ openbao_helm_release_namespace }}"
+    create_namespace: true
+    kubeconfig: "{{ openbao_helm_kubeconfig }}"
+    # Fresh OpenBao pods remain uninitialized/sealed until operator init/unseal
+    # or auto-unseal completes, so do not wait or roll back on first deploy.
+    atomic: false
+    wait: false
+    values: "{{ _openbao_helm_values | combine(openbao_helm_values, recursive=True) }}"

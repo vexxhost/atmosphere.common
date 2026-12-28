@@ -1,0 +1,14 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+openbao_helm_chart_ref: oci://ghcr.io/openbao/charts/openbao
+openbao_helm_chart_version: 0.30.9
+
+openbao_helm_release_namespace: openbao
+openbao_helm_release_name: openbao
+openbao_helm_kubeconfig: "{{ kubeconfig_path | default('/etc/kubernetes/admin.conf') }}"
+
+openbao_helm_values: {}
+
+openbao_image: quay.io/openbao/openbao:2.7.4
+openbao_snapshot_agent_image: ghcr.io/openbao/openbao-snapshot-agent:0.5.0

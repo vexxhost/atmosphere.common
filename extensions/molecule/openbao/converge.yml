@@ -1,0 +1,21 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Deploy OpenBao
+  ansible.builtin.import_playbook: atmosphere.common.openbao
+  vars:
+    ansible_become: true
+    kubeconfig_path: /etc/kubernetes/admin.conf
+    openbao_helm_values:
+      server:
+        affinity: ""
+        dataStorage:
+          enabled: false
+        volumes:
+          - name: data
+            emptyDir: {}
+        volumeMounts:
+          - name: data
+            mountPath: /openbao/data
+        ha:
+          replicas: 3

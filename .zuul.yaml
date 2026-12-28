@@ -143,6 +143,21 @@
       molecule_scenario: metrics-server
 
 - job:
+    name: atmosphere-common-molecule-openbao
+    parent: atmosphere-common-molecule
+    files:
+      - ^\.zuul\.yaml$
+      - ^test-playbooks/molecule/.*
+      - ^plugins/.*
+      - ^extensions/molecule/openbao/.*
+      - ^playbooks/openbao\.yaml$
+      - ^roles/openbao/.*
+    required-projects: *secretgen_collection_projects
+    vars:
+      molecule_scenario: openbao
+      kubernetes_version: 1.34.0
+
+- job:
     name: atmosphere-common-molecule-secretgen-controller
     parent: atmosphere-common-molecule
     files:
@@ -244,6 +259,7 @@
         - atmosphere-common-molecule-metal3
         - atmosphere-common-molecule-dellhw-exporter
         - atmosphere-common-molecule-metrics-server
+        - atmosphere-common-molecule-openbao
         - atmosphere-common-molecule-secretgen-controller
         - atmosphere-common-molecule-glance-image
     gate:
@@ -256,5 +272,6 @@
         - atmosphere-common-molecule-metal3
         - atmosphere-common-molecule-dellhw-exporter
         - atmosphere-common-molecule-metrics-server
+        - atmosphere-common-molecule-openbao
         - atmosphere-common-molecule-secretgen-controller
         - atmosphere-common-molecule-glance-image

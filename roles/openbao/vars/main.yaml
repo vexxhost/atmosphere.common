@@ -1,0 +1,58 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+_openbao_helm_values:
+  global:
+    enabled: true
+    tlsDisable: true
+  injector:
+    enabled: false
+  csi:
+    enabled: false
+  server:
+    image:
+      registry: "{{ openbao_image | atmosphere.common.docker_image('domain') }}"
+      repository: "{{ openbao_image | atmosphere.common.docker_image('path') }}"
+      tag: "{{ openbao_image | atmosphere.common.docker_image('tag') }}"
+    updateStrategyType: OnDelete
+    service:
+      enabled: true
+      type: ClusterIP
+      port: 8200
+    ingress:
+      enabled: false
+    ha:
+      enabled: true
+      replicas: 3
+      disruptionBudget:
+        enabled: true
+      raft:
+        enabled: true
+        setNodeId: true
+        # NOTE: Leave server.ha.config unset (never "") so the chart's
+        # ConfigMap template guard stays truthy in Raft mode.
+        # yamllint disable rule:line-length
+        config: |
+          ui = true
+
+          listener "tcp" {
+            tls_disable = 1
+            address = "[::]:8200"
+            cluster_address = "[::]:8201"
+          }
+
+          storage "raft" {
+            path = "/openbao/data"
+            retry_join {
+              auto_join        = "provider=k8s namespace=\"{{ openbao_helm_release_namespace }}\" label_selector=\"app.kubernetes.io/name=openbao,app.kubernetes.io/instance={{ openbao_helm_release_name }},component=server\""
+              auto_join_scheme = "http"
+            }
+          }
+
+          service_registration "kubernetes" {}
+  # yamllint enable rule:line-length
+  snapshotAgent:
+    enabled: false
+    image:
+      repository: "{{ openbao_snapshot_agent_image | atmosphere.common.docker_image('name') }}"
+      tag: "{{ openbao_snapshot_agent_image | atmosphere.common.docker_image('tag') }}"

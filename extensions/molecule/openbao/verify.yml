@@ -1,0 +1,242 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Verify
+  hosts: all
+  become: true
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  tasks:
+    - name: Wait for openbao-0 pod to be running
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        name: openbao-0
+        namespace: openbao
+      register: _openbao_pod_0
+      until:
+        - _openbao_pod_0.resources | length > 0
+        - _openbao_pod_0.resources[0].status.phase | default('') == 'Running'
+      retries: 30
+      delay: 10
+
+    - name: Verify OpenBao ConfigMap exists
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: ConfigMap
+        name: openbao-config
+        namespace: openbao
+      register: _openbao_configmap
+      failed_when: _openbao_configmap.resources | length == 0
+
+    - name: Wait for openbao-0 status to respond
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-0 -- bao status -format=json
+      register: _openbao_status_0_initial
+      failed_when: _openbao_status_0_initial.rc not in [0, 2]
+      until: _openbao_status_0_initial.rc in [0, 2]
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Initialize openbao-0
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-0 -- bao operator init -key-shares=1 -key-threshold=1 -format=json
+      register: _openbao_init
+      no_log: true
+      changed_when: true
+
+    - name: Extract OpenBao init credentials
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.set_fact:
+        _openbao_unseal_key: "{{ (_openbao_init.stdout | from_json).unseal_keys_b64[0] }}"
+        _openbao_root_token: "{{ (_openbao_init.stdout | from_json).root_token }}"
+      no_log: true
+
+    - name: Unseal openbao-0
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-0 -- bao operator unseal "{{ _openbao_unseal_key }}"
+      no_log: true
+      changed_when: true
+
+    - name: Wait for openbao-0 to be initialized and unsealed
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-0 -- bao status -format=json
+      register: _openbao_status_0
+      failed_when: _openbao_status_0.rc not in [0, 2]
+      until:
+        - _openbao_status_0.rc == 0
+        - (_openbao_status_0.stdout | from_json).initialized | bool
+        - not ((_openbao_status_0.stdout | from_json).sealed | bool)
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Wait for openbao-1 pod to be running
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        name: openbao-1
+        namespace: openbao
+      register: _openbao_pod_1
+      until:
+        - _openbao_pod_1.resources | length > 0
+        - _openbao_pod_1.resources[0].status.phase | default('') == 'Running'
+      retries: 30
+      delay: 10
+
+    - name: Wait for openbao-1 to auto-join Raft cluster
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-1 -- bao status -format=json
+      register: _openbao_status_1_join
+      failed_when: _openbao_status_1_join.rc not in [0, 2]
+      until:
+        - _openbao_status_1_join.rc in [0, 2]
+        - (_openbao_status_1_join.stdout | from_json).initialized | bool
+      retries: 40
+      delay: 5
+      changed_when: false
+
+    - name: Unseal openbao-1
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-1 -- bao operator unseal "{{ _openbao_unseal_key }}"
+      register: _openbao_unseal_1
+      no_log: true
+      until: _openbao_unseal_1.rc == 0
+      retries: 10
+      delay: 5
+      changed_when: true
+
+    - name: Wait for openbao-1 to be initialized and unsealed
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-1 -- bao status -format=json
+      register: _openbao_status_1
+      failed_when: _openbao_status_1.rc not in [0, 2]
+      until:
+        - _openbao_status_1.rc == 0
+        - (_openbao_status_1.stdout | from_json).initialized | bool
+        - not ((_openbao_status_1.stdout | from_json).sealed | bool)
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Wait for openbao-2 pod to be running
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        name: openbao-2
+        namespace: openbao
+      register: _openbao_pod_2
+      until:
+        - _openbao_pod_2.resources | length > 0
+        - _openbao_pod_2.resources[0].status.phase | default('') == 'Running'
+      retries: 30
+      delay: 10
+
+    - name: Wait for openbao-2 to auto-join Raft cluster
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-2 -- bao status -format=json
+      register: _openbao_status_2_join
+      failed_when: _openbao_status_2_join.rc not in [0, 2]
+      until:
+        - _openbao_status_2_join.rc in [0, 2]
+        - (_openbao_status_2_join.stdout | from_json).initialized | bool
+      retries: 40
+      delay: 5
+      changed_when: false
+
+    - name: Unseal openbao-2
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-2 -- bao operator unseal "{{ _openbao_unseal_key }}"
+      register: _openbao_unseal_2
+      no_log: true
+      until: _openbao_unseal_2.rc == 0
+      retries: 10
+      delay: 5
+      changed_when: true
+
+    - name: Wait for openbao-2 to be initialized and unsealed
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao openbao-2 -- bao status -format=json
+      register: _openbao_status_2
+      failed_when: _openbao_status_2.rc not in [0, 2]
+      until:
+        - _openbao_status_2.rc == 0
+        - (_openbao_status_2.stdout | from_json).initialized | bool
+        - not ((_openbao_status_2.stdout | from_json).sealed | bool)
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Wait for 3 Raft voters and 1 leader
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        argv:
+          - kubectl
+          - exec
+          - --namespace
+          - openbao
+          - openbao-0
+          - --
+          - sh
+          - -c
+          - 'BAO_TOKEN="$1" exec bao operator raft list-peers -format=json'
+          - _
+          - "{{ _openbao_root_token }}"
+      register: _openbao_peers
+      no_log: true
+      until:
+        - _openbao_peers.rc == 0
+        - (_openbao_peers.stdout | from_json).data.config.servers | length == 3
+        - >-
+          (_openbao_peers.stdout | from_json).data.config.servers
+          | selectattr('voter', 'equalto', true) | list | length == 3
+        - >-
+          (_openbao_peers.stdout | from_json).data.config.servers
+          | selectattr('leader', 'equalto', true) | list | length == 1
+      retries: 30
+      delay: 5
+      changed_when: false
+
+    - name: Assert Raft peer membership
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.assert:
+        that:
+          - _openbao_peer_ids == ['openbao-0', 'openbao-1', 'openbao-2']
+          - _openbao_voters | length == 3
+          - _openbao_leaders | length == 1
+        fail_msg: "Unexpected Raft peer state: ids={{ _openbao_peer_ids }}, voters={{ _openbao_voters | length }}, leaders={{ _openbao_leaders | length }}"
+      vars:
+        _openbao_servers: "{{ (_openbao_peers.stdout | from_json).data.config.servers }}"
+        _openbao_peer_ids: "{{ _openbao_servers | map(attribute='node_id') | sort }}"
+        _openbao_voters: "{{ _openbao_servers | selectattr('voter', 'equalto', true) | list }}"
+        _openbao_leaders: "{{ _openbao_servers | selectattr('leader', 'equalto', true) | list }}"
+
+    - name: Verify all OpenBao pods report initialized and unsealed
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl exec --namespace openbao {{ item }} -- bao status -format=json
+      loop:
+        - openbao-0
+        - openbao-1
+        - openbao-2
+      register: _openbao_final_status
+      changed_when: false
+      failed_when: >-
+        _openbao_final_status.rc != 0 or
+        not ((_openbao_final_status.stdout | from_json).initialized | bool) or
+        ((_openbao_final_status.stdout | from_json).sealed | bool)
