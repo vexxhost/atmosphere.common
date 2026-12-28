@@ -1,0 +1,10 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Deploy "openbao"
+  hosts: "{{ target | default('all') }}"
+  gather_facts: false
+  roles:
+    - role: atmosphere.common.openbao
+      tags:
+        - openbao
