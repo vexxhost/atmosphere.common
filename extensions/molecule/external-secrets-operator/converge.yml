@@ -3,3 +3,5 @@
 
 - name: Install External Secrets Operator
   ansible.builtin.import_playbook: atmosphere.common.external_secrets_operator
+  vars:
+    ansible_become: true

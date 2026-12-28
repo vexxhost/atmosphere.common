@@ -1,6 +1,68 @@
 # Copyright (c) 2026 VEXXHOST, Inc.
 # SPDX-License-Identifier: Apache-2.0
 
+- name: Link project collection for offline Molecule runs
+  hosts: all
+  vars:
+    _molecule_project_dir: >-
+      {{
+        zuul.project.src_dir
+        if (zuul.project.src_dir | string).startswith('/')
+        else (ansible_user_dir ~ '/' ~ zuul.project.src_dir)
+      }}
+  tasks:
+    - name: Check for scenario requirements.yml # noqa: run-once[task]
+      run_once: true
+      ansible.builtin.stat:
+        path: "{{ _molecule_project_dir }}/extensions/molecule/{{ molecule_scenario }}/requirements.yml"
+      register: _molecule_scenario_requirements
+      when:
+        - molecule_scenario is defined
+        - zuul.projects is defined
+
+    - name: Install scenario Ansible collection siblings # noqa: run-once[task]
+      run_once: true
+      ansible.builtin.include_role:
+        name: install-galaxy-sibling-collections
+      vars:
+        install_galaxy_sibling_collections_project_dir: "{{ _molecule_project_dir }}/extensions/molecule/{{ molecule_scenario }}"
+        install_galaxy_sibling_collections_workspace_dir: "{{ ansible_user_dir }}"
+        install_galaxy_sibling_collections_projects: >-
+          {{
+            zuul.projects.values()
+            | rejectattr('src_dir', 'equalto', zuul.project.src_dir)
+            | list
+          }}
+        install_galaxy_sibling_collections_build_refs: >-
+          {{ zuul.get('build_refs', zuul.get('buildset_refs', []))
+             + zuul.get('items', []) }}
+        install_galaxy_sibling_collections_collections_path: "{{ ansible_user_dir }}/.ansible/collections"
+        install_galaxy_sibling_collections_galaxy_command:
+          - uv
+          - run
+          - --project
+          - "{{ _molecule_project_dir }}"
+          - ansible-galaxy
+      when:
+        - molecule_install_collection_siblings | default(true) | bool
+        - zuul.projects is defined
+        - _molecule_scenario_requirements.stat.exists | default(false)
+
+    - name: Ensure atmosphere collections namespace directory exists # noqa: run-once[task]
+      run_once: true
+      ansible.builtin.file:
+        path: "{{ ansible_user_dir }}/.ansible/collections/ansible_collections/atmosphere"
+        state: directory
+        mode: "0755"
+
+    - name: Symlink project checkout as atmosphere.common collection # noqa: run-once[task]
+      run_once: true
+      ansible.builtin.file:
+        src: "{{ _molecule_project_dir }}"
+        dest: "{{ ansible_user_dir }}/.ansible/collections/ansible_collections/atmosphere/common"
+        state: link
+        force: true
+
 - name: Prepare Molecule log collection
   hosts: all
   become: true

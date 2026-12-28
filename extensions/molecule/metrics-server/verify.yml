@@ -1,0 +1,40 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Wait for metrics-server deployment to be available
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: apps/v1
+        kind: Deployment
+        name: metrics-server
+        namespace: kube-system
+      register: _metrics_server_deployment
+      until:
+        - _metrics_server_deployment.resources | length > 0
+        - _metrics_server_deployment.resources[0].status.availableReplicas | default(0) > 0
+      retries: 30
+      delay: 10
+
+    - name: Wait for kubectl top nodes to return metrics
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl top nodes
+      register: _kubectl_top_nodes
+      until: _kubectl_top_nodes.rc == 0
+      retries: 20
+      delay: 10
+      changed_when: false
+
+    - name: Verify kubectl top pods returns metrics
+      run_once: true # noqa: run-once[task]
+      ansible.builtin.command:
+        cmd: kubectl top pods --all-namespaces
+      register: _kubectl_top_pods
+      until: _kubectl_top_pods.rc == 0
+      retries: 10
+      delay: 5
+      changed_when: false

@@ -1,0 +1,62 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Wait for Flux Kustomizations to be ready
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: kustomize.toolkit.fluxcd.io/v1
+        kind: Kustomization
+        name: "{{ item.name }}"
+        namespace: "{{ item.namespace }}"
+      register: _metal3_kustomization
+      until:
+        - _metal3_kustomization.resources | length > 0
+        - >-
+          (_metal3_kustomization.resources[0].status.conditions | default([])
+          | selectattr('type', 'equalto', 'Ready')
+          | selectattr('status', 'equalto', 'True')
+          | list | length) > 0
+      retries: 30
+      delay: 10
+      loop:
+        - name: baremetal-operator
+          namespace: baremetal-operator-system
+        - name: ironic-standalone-operator
+          namespace: ironic-standalone-operator-system
+
+    - name: Wait for Metal3 operator deployments to be available
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: apps/v1
+        kind: Deployment
+        name: "{{ item.name }}"
+        namespace: "{{ item.namespace }}"
+      register: _metal3_deployment
+      until:
+        - _metal3_deployment.resources | length > 0
+        - _metal3_deployment.resources[0].status.availableReplicas | default(0) > 0
+      retries: 30
+      delay: 10
+      loop:
+        - name: baremetal-operator-controller-manager
+          namespace: baremetal-operator-system
+        - name: ironic-standalone-operator-controller-manager
+          namespace: ironic-standalone-operator-system
+
+    - name: Wait for ironic-service deployment to be available
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: apps/v1
+        kind: Deployment
+        name: ironic-service
+        namespace: baremetal-operator-system
+      register: _ironic_service_deployment
+      until:
+        - _ironic_service_deployment.resources | length > 0
+        - _ironic_service_deployment.resources[0].status.availableReplicas | default(0) > 0
+      retries: 60
+      delay: 10

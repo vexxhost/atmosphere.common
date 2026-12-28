@@ -1,0 +1,25 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Wait for prometheus-dellhw-exporter pod to be ready
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        namespace: monitoring
+        label_selectors:
+          - app.kubernetes.io/name=prometheus-dellhw-exporter
+      register: _dellhw_exporter_pods
+      until:
+        - _dellhw_exporter_pods.resources | length > 0
+        - >-
+          (_dellhw_exporter_pods.resources[0].status.conditions | default([])
+          | selectattr('type', 'equalto', 'Ready')
+          | selectattr('status', 'equalto', 'True')
+          | list | length) > 0
+      retries: 30
+      delay: 10

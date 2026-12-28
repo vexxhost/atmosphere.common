@@ -1,0 +1,7 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Deploy cert-manager
+  ansible.builtin.import_playbook: atmosphere.common.cert_manager
+  vars:
+    ansible_become: true

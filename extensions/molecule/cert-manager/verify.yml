@@ -1,0 +1,24 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Verify
+  hosts: all
+  become: true
+  tasks:
+    - name: Wait for cert-manager deployments to be available
+      run_once: true # noqa: run-once[task]
+      kubernetes.core.k8s_info:
+        api_version: apps/v1
+        kind: Deployment
+        name: "{{ item }}"
+        namespace: cert-manager
+      register: _cert_manager_deployment
+      until:
+        - _cert_manager_deployment.resources | length > 0
+        - _cert_manager_deployment.resources[0].status.availableReplicas | default(0) > 0
+      retries: 30
+      delay: 10
+      loop:
+        - cert-manager
+        - cert-manager-cainjector
+        - cert-manager-webhook

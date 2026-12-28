@@ -1,0 +1,7 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Deploy dellhw-exporter
+  ansible.builtin.import_playbook: atmosphere.common.dellhw_exporter
+  vars:
+    ansible_become: true

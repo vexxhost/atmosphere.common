@@ -1,0 +1,23 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Bootstrap Flux CD
+  ansible.builtin.import_playbook: atmosphere.common.flux
+  vars:
+    ansible_become: true
+
+- name: Deploy cert-manager
+  ansible.builtin.import_playbook: atmosphere.common.cert_manager
+  vars:
+    ansible_become: true
+
+- name: Deploy Metal3
+  ansible.builtin.import_playbook: atmosphere.common.metal3
+  vars:
+    ansible_become: true
+    ironic_standalone_interface: "{{ ansible_facts['default_ipv4'].interface }}"
+    ironic_standalone_ip_address: "{{ kube_vip_address }}"
+    ironic_standalone_deploy_ramdisk_disable_downloader: true
+    ironic_standalone_dhcp_cidr: 172.17.0.0/24
+    ironic_standalone_dhcp_range_start: 172.17.0.10
+    ironic_standalone_dhcp_range_end: 172.17.0.20

@@ -1,0 +1,7 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Deploy metrics-server
+  ansible.builtin.import_playbook: atmosphere.common.metrics_server
+  vars:
+    ansible_become: true
