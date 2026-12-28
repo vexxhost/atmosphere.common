@@ -23,7 +23,7 @@ x-release-please-start-version
 ```yaml
 dependencies:
   - name: atmosphere.common
-    version: 0.7.1
+    version: 0.8.0
 ```
 
 <!--

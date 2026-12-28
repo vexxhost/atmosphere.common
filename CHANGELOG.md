@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/vexxhost/atmosphere.common/compare/v0.7.1...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* **openbao:** add HA Raft OpenBao role ([#136](https://github.com/vexxhost/atmosphere.common/issues/136)) ([9ffbb1d](https://github.com/vexxhost/atmosphere.common/commit/9ffbb1de91aa3a1b3822286768a8fc042ce71ffd))
+
 ## [0.7.1](https://github.com/vexxhost/atmosphere.common/compare/v0.7.0...v0.7.1) (2026-09-17)
 
 
