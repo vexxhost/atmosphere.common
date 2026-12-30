@@ -1,0 +1,12 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+- name: Apply AMD Erratum 1474 CC6 disable mitigation on AMD EPYC hosts
+  ansible.builtin.include_tasks:
+    file: apply.yml
+    apply:
+      become: true
+  when:
+    - ansible_facts['architecture'] | default('') == 'x86_64'
+    - "'AuthenticAMD' in (ansible_facts['processor'] | default([]))"
+    - ansible_facts['processor'] | default([]) | select('search', 'EPYC') | list | length > 0

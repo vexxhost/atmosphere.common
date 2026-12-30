@@ -1,0 +1,9 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+_amd_cc6_disable_lockdown_path: /sys/kernel/security/lockdown
+_amd_cc6_disable_secure_boot_efivar_path: /sys/firmware/efi/efivars/SecureBoot-8be4df61-93ca-11d2-aa0d-00e098032b8c
+_amd_cc6_disable_setup_mode_efivar_path: /sys/firmware/efi/efivars/SetupMode-8be4df61-93ca-11d2-aa0d-00e098032b8c
+_amd_cc6_disable_msr_module_sysfs_path: /sys/module/msr
+_amd_cc6_disable_modules_load_path: /etc/modules-load.d/msr.conf
+_amd_cc6_disable_systemd_unit_dir: /etc/systemd/system
