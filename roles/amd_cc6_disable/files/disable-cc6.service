@@ -1,0 +1,15 @@
+# Copyright (c) 2026 VEXXHOST, Inc.
+# SPDX-License-Identifier: Apache-2.0
+
+[Unit]
+Description=Disable CC6 sleep state for AMD EPYC Rome-B0 (Erratum 1474)
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStartPre=/sbin/modprobe msr
+ExecStart=/usr/sbin/wrmsr -a 0xC0010296 0x80808
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
